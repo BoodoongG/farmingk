@@ -1,0 +1,222 @@
+// Template folder structure:
+
+// farm-price-calculator/
+// ├── public/
+// │   └── index.html
+// ├── src/
+// │   ├── main.jsx
+// │   ├── App.jsx
+// │   ├── index.css
+// │   └── components/
+// │       └── FarmPriceCalculator.jsx
+// ├── package.json
+// ├── vite.config.js
+// ├── tailwind.config.js
+// ├── postcss.config.js
+// └── vercel.json
+
+// ========================
+// package.json
+// ========================
+
+/* package.json */
+{
+  "name": "farm-price-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.0.0",
+    "autoprefixer": "^10.4.0",
+    "postcss": "^8.4.0",
+    "tailwindcss": "^3.3.0",
+    "vite": "^4.0.0"
+  }
+}
+
+// ========================
+// vite.config.js
+// ========================
+
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    extensions: ['.js', '.jsx']
+  },
+  base: './'
+});
+
+// ========================
+// tailwind.config.js
+// ========================
+
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{js,jsx,ts,tsx}"
+  ],
+  theme: {
+    extend: {}
+  },
+  plugins: []
+};
+
+// ========================
+// postcss.config.js
+// ========================
+
+export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {}
+  }
+};
+
+// ========================
+// vercel.json
+// ========================
+
+{
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
+
+// ========================
+// public/index.html
+// ========================
+
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>농산물 판매가 계산기</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+// ========================
+// src/main.jsx
+// ========================
+
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import './index.css';
+import App from './App';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);
+
+// ========================
+// src/index.css
+// ========================
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+// ========================
+// src/App.jsx
+// ========================
+
+import React from "react";
+import FarmPriceCalculator from "./components/FarmPriceCalculator";
+
+function App() {
+  return (
+    <div className="min-h-screen bg-gray-100 p-6">
+      <FarmPriceCalculator />
+    </div>
+  );
+}
+
+export default App;
+
+// ========================
+// src/components/FarmPriceCalculator.jsx
+// ========================
+
+import React, { useState } from "react";
+
+export default function FarmPriceCalculator() {
+  const [purchasePrice, setPurchasePrice] = useState(0);
+  const [packagingCost, setPackagingCost] = useState(0);
+  const [lossRate, setLossRate] = useState(0);
+  const [marginRate, setMarginRate] = useState(0);
+  const [feeRate, setFeeRate] = useState(0);
+  const [finalPrice, setFinalPrice] = useState(null);
+
+  const calculate = () => {
+    const lossMultiplier = 1 - lossRate / 100;
+    if (lossMultiplier <= 0) {
+      setFinalPrice(null);
+      return;
+    }
+
+    const actualCost = purchasePrice / lossMultiplier;
+    const totalCost = actualCost + packagingCost;
+    const targetPrice = totalCost * (1 + marginRate / 100);
+    const salePrice = targetPrice / (1 - feeRate / 100);
+
+    setFinalPrice(Math.round(salePrice));
+  };
+
+  return (
+    <div className="max-w-xl mx-auto p-4 space-y-4 bg-white rounded-2xl shadow-xl">
+      <h2 className="text-xl font-bold">농산물 판매가 계산기</h2>
+
+      <div>
+        <label className="block text-sm font-medium">수매가 (1kg 기준, 원)</label>
+        <input type="number" className="w-full border p-2 rounded" onChange={e => setPurchasePrice(Number(e.target.value))} />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium">포장비 (1kg당, 원)</label>
+        <input type="number" className="w-full border p-2 rounded" onChange={e => setPackagingCost(Number(e.target.value))} />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium">로스율 (%)</label>
+        <input type="number" className="w-full border p-2 rounded" onChange={e => setLossRate(Number(e.target.value))} />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium">희망 마진율 (%)</label>
+        <input type="number" className="w-full border p-2 rounded" onChange={e => setMarginRate(Number(e.target.value))} />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium">판매 수수료율 (%)</label>
+        <input type="number" className="w-full border p-2 rounded" onChange={e => setFeeRate(Number(e.target.value))} />
+      </div>
+
+      <button onClick={calculate} className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
+        계산하기
+      </button>
+
+      {finalPrice !== null && (
+        <div className="text-lg font-semibold text-green-600 mt-4">
+          적정 판매가는 <span className="underline">{finalPrice.toLocaleString()}</span>원입니다.
+        </div>
+      )}
+    </div>
+  );
+}
